@@ -1,0 +1,552 @@
+openapi: 3.0.3
+info:
+  title: Smart Campus API
+  description: >
+    Auto-generated PostgREST API exposed by Supabase over the Smart Campus Postgres schema.
+    Every route enforces Row Level Security policies defined in
+    supabase/migrations/20260810072056_*.sql. Import this file into Swagger UI or Postman
+    to explore the API.
+  version: "1.0.0"
+  license:
+    name: MIT
+servers:
+  - url: "{supabaseUrl}/rest/v1"
+    variables:
+      supabaseUrl:
+        default: "https://your-project.supabase.co"
+security:
+  - bearerAuth: []
+    apiKeyAuth: []
+tags:
+  - name: profiles
+  - name: roles
+  - name: departments
+  - name: courses
+  - name: clubs
+  - name: attendance
+  - name: assignments
+  - name: events
+  - name: placements
+  - name: announcements
+  - name: notifications
+paths:
+  /profiles:
+    get:
+      tags: [profiles]
+      summary: List profiles visible to the caller
+      description: Students see only their own row; staff (faculty/coordinator/admin) see all rows.
+      parameters:
+        - $ref: "#/components/parameters/select"
+        - $ref: "#/components/parameters/idFilter"
+      responses:
+        "200":
+          description: Array of profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Profile" }
+    patch:
+      tags: [profiles]
+      summary: Update a profile (own row, or any row if admin)
+      description: >
+        Used by the Admin → "Users & performance" tab to update cgpa, semester and is_approved
+        for a student.
+      parameters:
+        - $ref: "#/components/parameters/idFilter"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cgpa: { type: number, format: float, example: 8.4 }
+                semester: { type: integer, example: 5 }
+                is_approved: { type: boolean }
+      responses:
+        "204":
+          description: Updated
+
+  /user_roles:
+    get:
+      tags: [roles]
+      summary: List role assignments visible to the caller
+      responses:
+        "200":
+          description: Array of role rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/UserRole" }
+    post:
+      tags: [roles]
+      summary: Grant a role to a user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserRole" }
+      responses:
+        "201": { description: Created }
+    delete:
+      tags: [roles]
+      summary: Revoke a role from a user (admin only)
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: role
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/Role" }
+      responses:
+        "204": { description: Deleted }
+
+  /departments:
+    get:
+      tags: [departments]
+      summary: List departments (public read)
+      responses:
+        "200":
+          description: Array of departments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Department" }
+    post:
+      tags: [departments]
+      summary: Create a department (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Department" }
+      responses:
+        "201": { description: Created }
+
+  /courses:
+    get:
+      tags: [courses]
+      summary: List courses
+      responses:
+        "200":
+          description: Array of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Course" }
+    post:
+      tags: [courses]
+      summary: Create a course (coordinator/admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Course" }
+      responses:
+        "201": { description: Created }
+
+  /clubs:
+    get:
+      tags: [clubs]
+      summary: List clubs
+      responses:
+        "200":
+          description: Array of clubs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Club" }
+
+  /attendance_sessions:
+    get:
+      tags: [attendance]
+      summary: List attendance sessions
+      responses:
+        "200":
+          description: Array of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AttendanceSession" }
+    post:
+      tags: [attendance]
+      summary: Create an attendance session (staff only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceSession" }
+      responses:
+        "201": { description: Created }
+
+  /attendance_records:
+    get:
+      tags: [attendance]
+      summary: List attendance records (own records, or all if staff)
+      responses:
+        "200":
+          description: Array of records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AttendanceRecord" }
+    post:
+      tags: [attendance]
+      summary: Mark attendance for a student (staff only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceRecord" }
+      responses:
+        "201": { description: Created }
+
+  /assignments:
+    get:
+      tags: [assignments]
+      summary: List assignments
+      responses:
+        "200":
+          description: Array of assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Assignment" }
+    post:
+      tags: [assignments]
+      summary: Publish an assignment (staff only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Assignment" }
+      responses:
+        "201": { description: Created }
+
+  /assignment_submissions:
+    get:
+      tags: [assignments]
+      summary: List submissions (own, or all if staff)
+      responses:
+        "200":
+          description: Array of submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AssignmentSubmission" }
+    post:
+      tags: [assignments]
+      summary: Submit an assignment (student, own row only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentSubmission" }
+      responses:
+        "201": { description: Created }
+
+  /events:
+    get:
+      tags: [events]
+      summary: List events (public read)
+      responses:
+        "200":
+          description: Array of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Event" }
+    post:
+      tags: [events]
+      summary: Create an event (coordinator/admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Event" }
+      responses:
+        "201": { description: Created }
+
+  /event_registrations:
+    get:
+      tags: [events]
+      summary: List registrations (own, or all if staff)
+      responses:
+        "200":
+          description: Array of registrations, including the QR ticket_code
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/EventRegistration" }
+    post:
+      tags: [events]
+      summary: Register for an event (student, own row only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_id: { type: string, format: uuid }
+      responses:
+        "201": { description: Created }
+
+  /placements:
+    get:
+      tags: [placements]
+      summary: List placement drives
+      responses:
+        "200":
+          description: Array of placements
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Placement" }
+
+  /placement_applications:
+    get:
+      tags: [placements]
+      summary: List applications (own, or all if staff)
+      responses:
+        "200":
+          description: Array of applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlacementApplication" }
+    post:
+      tags: [placements]
+      summary: Apply to a placement drive (student, own row only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                placement_id: { type: string, format: uuid }
+                resume_url: { type: string }
+      responses:
+        "201": { description: Created }
+
+  /announcements:
+    get:
+      tags: [announcements]
+      summary: List announcements
+      responses:
+        "200":
+          description: Array of announcements
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Announcement" }
+    post:
+      tags: [announcements]
+      summary: Post an announcement (staff only — used by Admin → Post announcement)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Announcement" }
+      responses:
+        "201": { description: Created }
+
+  /notifications:
+    get:
+      tags: [notifications]
+      summary: List the caller's notifications
+      responses:
+        "200":
+          description: Array of notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Notification" }
+    patch:
+      tags: [notifications]
+      summary: Mark a notification read (own row only)
+      parameters:
+        - $ref: "#/components/parameters/idFilter"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                is_read: { type: boolean }
+      responses:
+        "204": { description: Updated }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: apikey
+  parameters:
+    select:
+      name: select
+      in: query
+      schema: { type: string }
+      description: PostgREST column selection, e.g. "*,courses(code,title)"
+    idFilter:
+      name: id
+      in: query
+      schema: { type: string }
+      description: PostgREST filter, e.g. "eq.<uuid>"
+  schemas:
+    Role:
+      type: string
+      enum: [student, faculty, coordinator, admin]
+    Profile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        email: { type: string }
+        phone: { type: string, nullable: true }
+        roll_number: { type: string, nullable: true }
+        department_id: { type: string, format: uuid, nullable: true }
+        semester: { type: integer, nullable: true }
+        cgpa: { type: number, format: float, nullable: true }
+        skills: { type: array, items: { type: string } }
+        linkedin_url: { type: string, nullable: true }
+        github_url: { type: string, nullable: true }
+        resume_url: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        is_approved: { type: boolean }
+    UserRole:
+      type: object
+      properties:
+        user_id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/Role" }
+    Department:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+    Course:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        title: { type: string }
+        department_id: { type: string, format: uuid, nullable: true }
+        semester: { type: integer }
+        credits: { type: integer }
+        faculty_id: { type: string, format: uuid, nullable: true }
+    Club:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string }
+    AttendanceSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        course_id: { type: string, format: uuid }
+        faculty_id: { type: string, format: uuid, nullable: true }
+        session_date: { type: string, format: date }
+        topic: { type: string }
+    AttendanceRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        status: { type: string, enum: [present, absent, late] }
+    Assignment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        course_id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        max_marks: { type: integer }
+        deadline: { type: string, format: date-time }
+    AssignmentSubmission:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        assignment_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        file_url: { type: string, nullable: true }
+        github_url: { type: string, nullable: true }
+        is_late: { type: boolean }
+        marks: { type: integer, nullable: true }
+        feedback: { type: string, nullable: true }
+    Event:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        venue: { type: string }
+        seats: { type: integer }
+        starts_at: { type: string, format: date-time }
+        registration_deadline: { type: string, format: date-time }
+    EventRegistration:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        ticket_code: { type: string, description: "QR pass code" }
+    Placement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        company: { type: string }
+        role_title: { type: string }
+        ctc: { type: string }
+        min_cgpa: { type: number, format: float, nullable: true }
+        deadline: { type: string, format: date-time }
+    PlacementApplication:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        placement_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        status: { type: string, enum: [applied, shortlisted, rejected, selected] }
+    Announcement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        is_pinned: { type: boolean }
+        author_id: { type: string, format: uuid, nullable: true }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        category: { type: string }
+        is_read: { type: boolean }
